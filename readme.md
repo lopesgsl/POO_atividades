@@ -1,114 +1,171 @@
-# Atividade 06 — Programação Orientada a Objetos (POO)
-## Java Collections Framework e Streams API
+# Atividade 07 — Programação Orientada a Objetos (POO)
+## Tratamento de Exceções em Java
 
-Este repositório contém a resolução completa da **Atividade 06**, cobrindo os conceitos fundamentais do **Java Collections Framework (JCF)** e da **Streams API**, com respostas para as questões teóricas (Questões 1, 2 e 3) e implementação prática documentada das Questões 4, 5 e 6.
+Este repositório contém a resolução completa da **Atividade 07**, abordando os fundamentos do **Tratamento de Exceções em Java**, com respostas detalhadas para as questões teóricas (Questões 1, 2 e 3) e implementação prática documentada das Questões 4, 5 e 6.
 
 ---
 
 ## Questões Teóricas
 
-### 1. Java Collections Framework vs. Arrays Tradicionais
+### 1. Hierarquia das Exceções em Java: `Throwable`, `Exception`, `RuntimeException` e `Error`
 
-**O que é o Java Collections Framework (JCF)?**
-O Java Collections Framework é uma arquitetura unificada introduzida a partir do Java 2 (JDK 1.2) que define um conjunto coeso de interfaces, implementações concretas e algoritmos utilitários para armazenar, organizar e manipular grupos de objetos na memória de forma padronizada, segura e eficiente. 
+Em Java, todos os eventos excepcionais e erros que ocorrem durante a execução de um programa são representados por objetos organizados em uma hierarquia de classes derivada de `java.lang.Object`.
 
-O JCF é estruturado em três pilares principais:
-1. **Interfaces:** Contratos abstratos que representam os diferentes tipos de coleções (`Collection`, `List`, `Set`, `Queue`, `Deque` e a árvore paralela `Map`).
-2. **Implementações Concretas:** Estruturas de dados prontas para uso e de alta performance (`ArrayList`, `LinkedList`, `HashSet`, `TreeSet`, `HashMap`, `TreeMap`, `ArrayDeque`, etc.).
-3. **Algoritmos Polimórficos e Utilitários:** Métodos estáticos reutilizáveis para ordenação (`sort`), busca binária (`binarySearch`), inversão (`reverse`), embaralhamento (`shuffle`), além da integração com a API de **Streams** e **Generics**.
+```text
+                        java.lang.Object
+                               │
+                               ▼
+                      java.lang.Throwable
+                      ┌────────┴────────┐
+                      ▼                 ▼
+               java.lang.Error   java.lang.Exception
+               (Unchecked)       ┌──────┴──────────────────────┐
+               • OutOfMemoryError│                             ▼
+               • StackOverflowError│                  java.lang.RuntimeException
+               • LinkageError    │                    (Unchecked)
+                                 ▼                    • NullPointerException
+                        Checked Exceptions            • ArrayIndexOutOfBoundsException
+                        • IOException                 • ArithmeticException
+                        • SQLException                • IllegalArgumentException
+                        • ClassNotFoundException      • NumberFormatException
+```
 
-**Principais benefícios em relação ao uso de arrays tradicionais (`Tipo[]`):**
+Somente classes que herdam direta ou indiretamente de `Throwable` podem ser lançadas com a palavra-chave `throw` ou capturadas em um bloco `catch`.
 
-* **Redimensionamento Dinâmico (Tamanho Flexível):**
-  * *Arrays:* Possuem tamanho fixo estabelecido no momento da sua instanciação. Para aumentar a capacidade, o desenvolvedor precisa manualmente criar um novo array maior e copiar cada elemento (`System.arraycopy`).
-  * *Collections:* Coleções como `ArrayList` gerenciam seu tamanho automaticamente, redimensionando e realocando espaço sob demanda conforme novos elementos são adicionados.
-* **Diversidade de Estruturas de Dados Abstratas:**
-  * *Arrays:* Oferecem exclusivamente armazenamento sequencial contíguo indexado por inteiros.
-  * *Collections:* Disponibilizam estruturas especializadas para cada necessidade de acesso algorítmico, como tabelas hash (`HashSet`/`HashMap`), listas ligadas (`LinkedList`), árvores binárias de busca balanceadas (`TreeSet`/`TreeMap`) e pilhas/filas de dois extremos (`ArrayDeque`), permitindo escolher a estrutura com a melhor complexidade temporal ($O(1)$, $O(\log n)$).
-* **Algoritmos e Operações de Alto Nível Embutidos:**
-  * O JCF já fornece métodos prontos e testados para verificar existência (`contains`), verificar intersecção (`retainAll`), remover condicionalmente (`removeIf`), ordenar (`sort`) e transformar dados em fluxos (`stream()`), dispensando a escrita repetitiva de laços `for/while`.
-* **Segurança de Tipos em Tempo de Compilação com Generics:**
-  * *Arrays:* São covariantes (`String[]` é tratado como subtipo de `Object[]`), o que pode acarretar exceções em tempo de execução (`ArrayStoreException`).
-  * *Collections:* Utilizam Generics invariantes (`List<String>`), garantindo validação estrita de tipos em tempo de compilação e eliminando a necessidade de *casts* manuais ou riscos de `ClassCastException`.
-* **Interoperabilidade e Baixo Acoplamento:**
-  * Ao programar orientado às interfaces do JCF (`List<T>`, `Set<T>`, `Map<K, V>`), o código cliente pode alterar a implementação subjacente (ex.: trocar `ArrayList` por `LinkedList`) sem quebrar nenhuma parte do sistema.
+#### Diferença entre `Throwable`, `Exception`, `RuntimeException` e `Error`
+
+* **`Throwable` (`java.lang.Throwable`)**
+  * É a **superclasse raiz** de todos os erros e exceções da linguagem Java.
+  * Define o comportamento comum de toda a árvore, como armazenar a mensagem de erro (`getMessage()`), a causa original encadeada (`getCause()`), o rastreamento de pilha (`printStackTrace()`, `getStackTrace()`) e exceções suprimidas (`getSuppressed()`).
+  * **Uso na prática:** Não deve ser capturada diretamente (`catch (Throwable t)`) em códigos comuns de aplicação, pois capturaria tanto exceções tratáveis quanto erros críticos da JVM.
+
+* **`Error` (`java.lang.Error`)**
+  * Representa **problemas graves e geralmente irrecuperáveis** ligados ao ambiente de execução (JVM) ou recursos de sistema, fora do controle normal da aplicação.
+  * É **não verificada (*unchecked*)**: o compilador não exige `try-catch` nem declaração com `throws`.
+  * **Exemplos:** `OutOfMemoryError` (falta de memória heap), `StackOverflowError` (estouro da pilha de chamadas), `NoClassDefFoundError`.
+  * **Conduta:** Aplicações comuns **não devem** tentar capturar `Error`, pois a JVM pode já estar em um estado instável para continuar executando.
+
+* **`Exception` (`java.lang.Exception`)**
+  * Representa **condições excepcionais recuperáveis** que uma aplicação bem construída pode prever, capturar e tratar adequadamente.
+  * Todas as subclasses de `Exception` que **não** herdam de `RuntimeException` são classificadas como **Checked Exceptions (exceções verificadas)**.
+  * **Obrigatoriedade:** O compilador exige que exceções verificadas sejam **tratadas** com `try-catch` ou **propagadas** explicitamente na assinatura do método via `throws`.
+  * **Exemplos:** `IOException`, `FileNotFoundException`, `SQLException`, `ParseException`, além de exceções de regra de negócio criadas pelo programador (como `IdadeInvalidaException`).
+
+* **`RuntimeException` (`java.lang.RuntimeException`)**
+  * É uma subclasse de `Exception` que representa as **Unchecked Exceptions (exceções não verificadas)** em tempo de execução.
+  * O compilador **não obriga** o desenvolvedor a capturá-las com `try-catch` nem a declará-las com `throws`.
+  * Em geral, decorrem de **falhas de lógica de programação, uso incorreto de APIs ou dados não validados** que poderiam ser evitados com verificações prévias.
+  * **Exemplos:** `NullPointerException`, `ArrayIndexOutOfBoundsException`, `ArithmeticException`, `IllegalArgumentException`, `NumberFormatException`.
+
+#### Quadro Comparativo
+
+| Classe | Superclasse Direta | Verificação (Compilador) | Natureza Típica | Deve ser tratada pela aplicação? |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Throwable`** | `Object` | Depende da subclasse | Raiz de erros e exceções | Não capturar diretamente |
+| **`Error`** | `Throwable` | *Unchecked* (não verificada) | Falha grave de JVM / sistema | **Não** (geralmente irrecuperável) |
+| **`Exception`** *(exceto `RuntimeException`)* | `Throwable` | *Checked* (verificada) | Falhas externas/previsíveis ou regras de domínio | **Sim** (`try-catch` ou `throws`) |
+| **`RuntimeException`** | `Exception` | *Unchecked* (não verificada) | Erro de programação / argumento inválido | Corrigir a lógica ou tratar em pontos de fronteira |
 
 ---
 
-### 2. Diferenças entre as Interfaces `List`, `Set` e `Map`
+### 2. O Bloco `try-with-resources`, Quando Usar e Interfaces Compatíveis
 
-As interfaces `List`, `Set` e `Map` representam os três principais paradigmas de armazenamento de dados no Java:
+#### O que é o `try-with-resources`?
 
-| Característica | `List<E>` | `Set<E>` | `Map<K, V>` |
-| :--- | :--- | :--- | :--- |
-| **Hierarquia** | Herda de `Collection<E>` | Herda de `Collection<E>` | Não herda de `Collection` (árvore própria) |
-| **Duplicidade** | **Permite** elementos duplicados | **Não permite** elementos duplicados | **Chaves únicas**; Valores podem se repetir |
-| **Ordenação** | **Sempre ordenada por índice** (preserva ordem de inserção) | Depende da classe (`HashSet` não ordenado, `TreeSet` ordenado) | Depende da classe (`HashMap` não ordenado, `TreeMap` ordenado por chave) |
-| **Forma de Acesso** | Posicional por índice inteiro: `get(int index)` | Verificação de pertinência: `contains(Object o)` ou iteração | Por chave única: `get(Object key)` |
-| **Identificação de Igualdade** | `equals()` | `equals()` e `hashCode()` (ou `compareTo`) | `equals()` e `hashCode()` na chave (`Key`) |
+Introduzido no **Java 7** (e aprimorado no **Java 9** para aceitar variáveis *effectively final* declaradas antes do bloco), o `try-with-resources` é uma construção da linguagem que permite declarar um ou mais **recursos** entre parênteses na instrução `try`:
 
-#### Exemplos Práticos de Utilização:
+```java
+try (BufferedReader reader = new BufferedReader(new FileReader("dados.txt"))) {
+    System.out.println(reader.readLine());
+} catch (IOException e) {
+    System.err.println("Erro ao ler o arquivo: " + e.getMessage());
+}
+```
 
-* **Quando utilizar `List`:**
-  * **Carrinho de Compras de um E-commerce:** O cliente pode adicionar múltiplas unidades do mesmo produto (duplicatas permitidas) e a ordem em que foram adicionados importa.
-  * **Feed de Postagens ou Histórico Cronológico:** Onde os registros precisam manter a sequência temporal exata de chegada e podem ser acessados por paginação indexada.
-* **Quando utilizar `Set`:**
-  * **Cadastro de CPFs / E-mails de Usuários:** Onde não pode haver duas pessoas registradas com o mesmo identificador único.
-  * **Tags de um Artigo de Blog:** Um conjunto de rótulos únicos (ex.: `{"java", "backend", "poo"}`), onde adicionar uma tag já existente não deve gerar redundância.
-  * **Permissões de Acesso de um Usuário (Roles):** Conjunto de papéis (`ADMIN`, `USER`, `MODERATOR`), em que a existência do papel define a autorização.
-* **Quando utilizar `Map`:**
-  * **Tabela de Sessões Web / Cache em Memória:** Mapear `tokenDeSessao -> ObjetoUsuario` para consulta instantânea em $O(1)$.
-  * **Catálogo de Produtos por Código de Barras:** Mapear `codigoDeBarras -> Produto`.
-  * **Contador de Frequência de Palavras:** Mapear `palavra -> quantidadeDeOcorrencias`.
+Seu funcionamento garante que **todos os recursos declarados serão fechados automaticamente** via invocação do método `close()` ao término do bloco `try` — tanto em caso de execução normal quanto quando uma exceção é lançada. Quando múltiplos recursos são declarados no mesmo `try (...)`, o fechamento ocorre na **ordem inversa à de declaração** (LIFO).
+
+Além de eliminar o código repetitivo e propenso a falhas dos blocos `finally` tradicionais, o `try-with-resources` resolve um problema clássico: se uma exceção ocorrer dentro do bloco `try` **e** outra ocorrer durante o fechamento automático (`close()`), **a exceção original é preservada e propagada**, enquanto a exceção do `close()` é anexada como **exceção suprimida** (acessível por `Throwable.getSuppressed()`), sem mascarar a falha principal.
+
+#### Quando ele deve ser usado?
+
+Deve ser utilizado **sempre que o programa manipular recursos que precisam ser liberados após o uso** para evitar vazamento de recursos (*resource leaks*), esgotamento de descritores de arquivo ou travamento de conexões:
+
+* Leitura e escrita de arquivos e fluxos de I/O (`FileInputStream`, `FileOutputStream`, `BufferedReader`, `BufferedWriter`, `PrintWriter`);
+* Conexões, instruções e conjuntos de resultados JDBC em bancos de dados (`Connection`, `PreparedStatement`, `ResultSet`);
+* Comunicação via rede (`Socket`, `ServerSocket`);
+* Leitores baseados em streams que precisem ser fechados ao final do escopo (`Scanner` sobre arquivos ou ao final do `main`).
+
+#### Quais interfaces são compatíveis com esse recurso?
+
+Para que um objeto possa ser declarado dentro de um bloco `try-with-resources`, sua classe deve implementar direta ou indiretamente uma das seguintes interfaces:
+
+1. **`java.lang.AutoCloseable`** *(introduzida no Java 7)*:
+   * É a interface raiz exigida pelo compilador para o `try-with-resources`.
+   * Define o contrato `void close() throws Exception;`.
+   * Qualquer classe customizada criada pelo desenvolvedor que implemente `AutoCloseable` torna-se compatível com `try-with-resources`.
+2. **`java.io.Closeable`** *(presente desde o Java 5, estende `AutoCloseable` desde o Java 7)*:
+   * É uma subinterface especializada para fluxos de entrada e saída (I/O).
+   * Define o método `void close() throws IOException;`, restringindo a exceção lançada para `IOException` (ou subtipo) e exigindo que a operação de fechamento seja **idempotente** (chamar `close()` múltiplas vezes não deve causar efeitos colaterais).
 
 ---
 
-### 3. Comparativo: `HashSet`, `LinkedHashSet` e `TreeSet`
+### 3. O Recurso `multi-catch` (Java 7) e o Principal Cuidado ao Utilizá-lo
 
-As três classes são implementações concretas da interface `Set`, mas utilizam estruturas internas diferentes com impactos diretos em ordem, complexidade e memória:
+#### O que é o `multi-catch`?
 
-| Critério | `HashSet` | `LinkedHashSet` | `TreeSet` |
-| :--- | :--- | :--- | :--- |
-| **Estrutura Interna** | Tabela Hash (baseada internamente em `HashMap`) | Tabela Hash + Lista Duplamente Encadeada (baseada em `LinkedHashMap`) | Árvore Binária Balanceada Rubro-Negra (baseada em `TreeMap`) |
-| **Ordem dos Elementos** | **Nenhuma garantia de ordem.** A ordem depende dos valores de *hash* e pode mudar durante redimensionamentos. | **Preserva a ordem de inserção** (ou ordem de acesso). | **Elementos sempre ordenados** (ordem natural via `Comparable` ou personalizada via `Comparator`). |
-| **Complexidade: Inserção (`add`)** | **$O(1)$** amortizado | **$O(1)$** amortizado | **$O(\log n)$** |
-| **Complexidade: Busca (`contains`)** | **$O(1)$** amortizado | **$O(1)$** amortizado | **$O(\log n)$** |
-| **Complexidade: Remoção (`remove`)** | **$O(1)$** amortizado | **$O(1)$** amortizado | **$O(\log n)$** |
-| **Consumo de Memória** | **Baixo a Moderado.** Aloca a tabela de buckets e os nós de hash padrão. | **Mais elevado.** Além da tabela hash, cada nó guarda dois ponteiros extras (`before` e `after`) para encadear a lista. | **Moderado a Alto.** Cada nó da árvore rubro-negra (`Entry`) mantém ponteiros para pai (`parent`), filhos (`left`, `right`) e a cor do nó. |
-| **Suporte a `null`** | Permite 1 elemento `null`. | Permite 1 elemento `null`. | **Não permite `null`** (lança `NullPointerException` ao tentar comparar chaves). |
-| **Requisitos dos Objetos** | Sobrescrever corretamente `equals()` e `hashCode()`. | Sobrescrever corretamente `equals()` e `hashCode()`. | Implementar `Comparable<T>` ou fornecer um `Comparator<T>`. |
+Introduzido no **Java 7**, o `multi-catch` permite capturar **dois ou mais tipos diferentes de exceções em um único bloco `catch`**, separando-os pelo operador barra vertical `|` (*pipe*):
 
-#### Resumo de Decisão Prática:
-* Use **`HashSet`** quando você precisa da máxima velocidade possível ($O(1)$) e a ordem de exibição/iteração dos elementos não importa.
-* Use **`LinkedHashSet`** quando você precisa de velocidade $O(1)$, mas precisa garantir que a iteração ocorra na mesma ordem em que os elementos foram inseridos.
-* Use **`TreeSet`** quando os elementos precisam estar constantemente ordenados (ordem alfabética, numérica, data, etc.) ou quando são necessárias consultas de intervalo (`headSet`, `tailSet`, `subSet`).
+```java
+try {
+    // Código que pode lançar IOException ou SQLException
+} catch (IOException | SQLException e) {
+    System.err.println("Falha na operação de I/O ou banco de dados: " + e.getMessage());
+}
+```
+
+Esse recurso existe para **eliminar duplicação de código** quando exceções distintas compartilham exatamente a mesma lógica de tratamento, tornando o código mais enxuto e legível. Como detalhe técnico, a variável de exceção (`e`) em um `multi-catch` é **implicitamente `final`**, não podendo ser reatribuída dentro do bloco `catch`.
+
+#### Qual é o principal cuidado ao utilizá-lo?
+
+O **principal cuidado** exigido pela linguagem é **não combinar exceções que possuam relação de herança (subclasse e superclasse) no mesmo bloco `multi-catch`**.
+
+Por exemplo, o trecho abaixo resulta em **erro de compilação**:
+
+```java
+// ERRO DE COMPILAÇÃO: FileNotFoundException já é subclasse de IOException
+catch (FileNotFoundException | IOException e) { ... }
+```
+
+Como `FileNotFoundException` herda de `IOException`, ela já é naturalmente capturada por `IOException`, tornando a união redundante e proibida pelo compilador Java.
+
+Além da restrição sintática de herança, do ponto de vista de **boas práticas**, deve-se evitar agrupar no mesmo `multi-catch` exceções que exijam tratamentos ou recuperações distintas apenas para reduzir linhas de código — caso contrário, perde-se clareza sobre a causa específica da falha e a capacidade de reagir adequadamente a cada tipo de erro.
 
 ---
 
 ## Questões Práticas (Implementação)
 
-O código-fonte correspondente a cada questão prática está localizado no diretório `Atividade_06`:
+O código-fonte correspondente às questões práticas está organizado no diretório `Atividade_07`:
 
-### Questão 4 — Gerenciador de Usuários (`questao_04`)
-* **Classes:** [Usuario.java](file:///c:/Users/cchrr/IdeaProjects/SteamClone/POO_atividades/Atividade_06/questao_04/Usuario.java) e [GerenciadorUsuarios.java](file:///c:/Users/cchrr/IdeaProjects/SteamClone/POO_atividades/Atividade_06/questao_04/GerenciadorUsuarios.java).
-* **Coleção Escolhida:** `Map<String, Usuario>` (especificamente `LinkedHashMap<String, Usuario>`), utilizando o e-mail normalizado como chave única.
-* **Justificativa:**
-  * O e-mail funciona como chave primária natural do usuário.
-  * O uso do `Map` garante unicidade imediata de chaves e complexidade **$O(1)$** tanto na inserção, quanto na busca e remoção por e-mail.
-  * Evita a desvantagem de um `Set`, onde para buscar ou remover um usuário conhecendo apenas seu e-mail seria necessário iterar todos os elementos em $O(n)$ ou instanciar um objeto fictício (*dummy*).
+### Questão 4 — Consulta de Array com Tratamento de Índice Inválido (`questao_04`)
+* **Classe:** [ConsultaArray.java](Atividade_07/questao_04/ConsultaArray.java)
+* **Funcionamento:**
+  * Lê 5 números inteiros informados pelo usuário e os armazena em um array `int[5]`, validando entradas não numéricas (`NumberFormatException`).
+  * Permite ao usuário consultar repetidamente qualquer índice do array até digitar `sair`.
+  * Acessa `numeros[indice]` dentro de um bloco `try` e captura `ArrayIndexOutOfBoundsException` para informar amigavelmente quando o índice estiver fora do intervalo permitido (`0` a `4`), além de capturar `NumberFormatException` caso o índice digitado não seja um número inteiro.
 
-### Questão 5 — Simulação de Navegador Web com Pilha (`questao_05`)
-* **Classe:** [NavegadorWeb.java](file:///c:/Users/cchrr/IdeaProjects/SteamClone/POO_atividades/Atividade_06/questao_05/NavegadorWeb.java).
-* **Estrutura Escolhida:** `Deque<String>` implementado por `ArrayDeque<String>`.
-* **Justificativa:** A classe legada `java.util.Stack` estende `Vector` e possui sincronização desnecessária, sendo desaconselhada na documentação oficial do Java. O `ArrayDeque` é a estrutura moderna e recomendada para pilhas LIFO (*Last-In, First-Out*), oferecendo operações `push()`, `pop()` e `peek()` em tempo $O(1)$.
-* **Comportamento:** Ao visitar uma página, ela é adicionada ao topo da pilha. Ao acionar o método `voltar()`, a página atual é desempilhada, retornando à anterior.
+### Questão 5 — Exceção Customizada `IdadeInvalidaException` (`questao_05`)
+* **Classes:** [IdadeInvalidaException.java](Atividade_07/questao_05/IdadeInvalidaException.java) e [Pessoa.java](Atividade_07/questao_05/Pessoa.java)
+* **Funcionamento:**
+  * `IdadeInvalidaException` estende `Exception` (exceção verificada / *checked*) com construtores para mensagem, idade informada e causa.
+  * A classe `Pessoa` recebe a idade no construtor e no método `setIdade(int idade)`, lançando `IdadeInvalidaException` sempre que `idade < 0 || idade > 150`.
+  * Demonstra cenários válidos nos limites (`0`, `25`, `150`) e cenários inválidos (`-5`, `151`, `200`).
 
-### Questão 6 — Operações com Java Streams (`questao_06`)
-* **Classe:** [ProcessadorStreams.java](file:///c:/Users/cchrr/IdeaProjects/SteamClone/POO_atividades/Atividade_06/questao_06/ProcessadorStreams.java).
-* **Sub-itens implementados:**
-  1. **Remoção de números menores que 0:** `numeros.stream().filter(n -> n >= 0).collect(Collectors.toList())`.
-  2. **Filtragem de palavras iniciadas com 'P':** `strings.stream().filter(s -> s.toUpperCase().startsWith("P")).forEach(...)`.
-  3. **Palavras únicas de um parágrafo em um Set:** Tokenização do texto com regex `[^\\p{L}\\p{Nd}]+`, filtragem e coleta em um `TreeSet<String>` para exibição das palavras únicas sem repetição e ordenadas.
+### Questão 6 — Relançamento de Exceção Preservando a Causa (`questao_06`)
+* **Classes:** [FalhaProcessamentoException.java](Atividade_07/questao_06/FalhaProcessamentoException.java) e [EncadeamentoExcecoes.java](Atividade_07/questao_06/EncadeamentoExcecoes.java)
+* **Funcionamento:**
+  * Um método de baixo nível tenta converter uma string inválida (`"42abc"`) com `Integer.parseInt(...)`, disparando `NumberFormatException`.
+  * A camada intermediária (`processarConfiguracao`) captura `NumberFormatException` e **relança** uma nova `FalhaProcessamentoException`, passando a exceção original como segundo argumento (`causa`) do construtor (`super(mensagem, causa)`).
+  * O método chamador captura `FalhaProcessamentoException` e acessa a exceção original por meio de **`e.getCause()`**, exibindo sua classe, mensagem e o *stack trace* completo com `"Caused by"`.
 
 ---
 
@@ -118,8 +175,16 @@ Dentro do diretório raiz do projeto, execute os comandos abaixo no terminal:
 
 ```bash
 # Compilar todas as classes com codificação UTF-8
-javac -encoding UTF-8 Atividade_06/questao_04/*.java Atividade_06/questao_05/*.java Atividade_06/questao_06/*.java Atividade_06/Main.java
+javac -encoding UTF-8 Atividade_07/questao_04/*.java Atividade_07/questao_05/*.java Atividade_07/questao_06/*.java Atividade_07/Main.java
 
-# Executar a classe principal que demonstra todas as questões
-java "-Dfile.encoding=UTF-8" -cp Atividade_06 Main
+# Executar a classe principal que demonstra todas as questões (Q4, Q5 e Q6)
+java "-Dfile.encoding=UTF-8" -cp Atividade_07 Main
+```
+
+Também é possível executar cada questão individualmente:
+
+```bash
+java "-Dfile.encoding=UTF-8" -cp Atividade_07 questao_04.ConsultaArray
+java "-Dfile.encoding=UTF-8" -cp Atividade_07 questao_05.Pessoa
+java "-Dfile.encoding=UTF-8" -cp Atividade_07 questao_06.EncadeamentoExcecoes
 ```
